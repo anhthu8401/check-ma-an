@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hệ Thống Kiểm Tra Mã Ẩn</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            overflow: hidden; /* Chặn cuộn trang để hiện hiệu ứng nền */
+            background-color: black;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+
+        /* Lớp nền hiệu ứng Matrix */
+        #matrix-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: -1;
+        }
+
+        /* Khung giao diện chính */
+        .checker-box {
+            background: rgba(0, 0, 0, 0.85);
+            border: 2px solid #00f2ff;
+            padding: 40px;
+            border-radius: 15px;
+            text-align: center;
+            box-shadow: 0 0 30px rgba(0, 242, 255, 0.3);
+            width: 350px;
+            backdrop-filter: blur(5px);
+        }
+
+        h2 {
+            color: #00f2ff;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            margin-bottom: 5px;
+            text-shadow: 0 0 10px #00f2ff;
+        }
+
+        p.subtitle {
+            color: #888;
+            font-size: 0.8em;
+            margin-bottom: 25px;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid #333;
+            border-radius: 5px;
+            color: #fff;
+            box-sizing: border-box;
+            text-align: center;
+            transition: 0.3s;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: #00f2ff;
+            box-shadow: 0 0 10px rgba(0, 242, 255, 0.2);
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            background: transparent;
+            border: 1px solid #00f2ff;
+            color: #00f2ff;
+            font-weight: bold;
+            cursor: pointer;
+            border-radius: 5px;
+            transition: 0.3s;
+            letter-spacing: 1px;
+        }
+
+        button:hover {
+            background: #00f2ff;
+            color: #000;
+            box-shadow: 0 0 20px #00f2ff;
+        }
+
+        #status-display {
+            margin-top: 25px;
+            font-weight: bold;
+            min-height: 20px;
+            padding: 10px;
+            border-radius: 5px;
+        }
+
+        /* Hiệu ứng nhấp nháy cho text lỗi */
+        .blink {
+            animation: blinker 1s linear infinite;
+        }
+        @keyframes blinker {
+            50% { opacity: 0; }
+        }
+    </style>
+</head>
+<body>
+
+<canvas id="matrix-canvas"></canvas>
+
+<div class="checker-box">
+    <h2>KIỂM TRA HỆ THỐNG</h2>
+    <p class="subtitle">NHẬP TÊN TÀI KHOẢN ĐỂ QUÉT MÃ ẨN</p>
+    
+    <div class="input-group">
+        <input type="text" id="userInput" placeholder="Tên tài khoản..." autocomplete="off">
+    </div>
+    
+    <button onclick="processCheck()">BẮT ĐẦU KIỂM TRA</button>
+
+    <div id="status-display"></div>
+</div>
+
+<script>
+    // --- 1. HIỆU ỨNG MATRIX NỀN ---
+    const canvas = document.getElementById('matrix-canvas');
+    const ctx = canvas.getContext('2d');
+
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+
+    const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789@#$%^&*()*&^%";
+    const fontSize = 16;
+    const columns = canvas.width / fontSize;
+    const drops = Array(Math.floor(columns)).fill(1);
+
+    function drawMatrix() {
+        ctx.fillStyle = "rgba(0, 0, 0, 0.05)";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        
+        ctx.fillStyle = "#0F0"; // Màu chữ xanh lá của Matrix
+        ctx.font = fontSize + "px monospace";
+
+        for (let i = 0; i < drops.length; i++) {
+            const text = chars.charAt(Math.floor(Math.random() * chars.length));
+            ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+
+            if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) {
+                drops[i] = 0;
+            }
+            drops[i]++;
+        }
+    }
+    setInterval(drawMatrix, 35);
+
+    // --- 2. LOGIC KIỂM TRA TÀI KHOẢN ---
+    function processCheck() {
+        const val = document.getElementById('userInput').value.trim();
+        const display = document.getElementById('status-display');
+        
+        if (val === "") {
+            display.innerHTML = "LỖI: VUI LÒNG NHẬP TÊN!";
+            display.style.color = "#ffcc00";
+            return;
+        }
+
+        // Hiệu ứng "Đang quét..." giả lập
+        display.innerHTML = "ĐANG TRUY VẤN DỮ LIỆU...";
+        display.style.color = "#00f2ff";
+        display.classList.add('blink');
+
+        setTimeout(() => {
+            display.classList.remove('blink');
+    
+            // Chuyển tất cả về chữ thường để kiểm tra chính xác không phân biệt hoa thường
+            const lowerVal = val.toLowerCase();
+
+            // Kiểm tra xem chuỗi nhập vào có chứa "- open88" hoặc kết thúc bằng "open88" không
+            if (lowerVal.includes("- open88") || lowerVal.endsWith("open88")) {
+                display.innerHTML = "✓ TÀI KHOẢN KHÔNG DÍNH MÃ ẨN";
+                display.style.color = "#00ff00";
+                display.style.border = "1px solid #00ff00";
+            } else {
+                display.innerHTML = "⚠️ TÀI KHOẢN DÍNH MÃ ẨN";
+                display.style.color = "#ff4444";
+                display.style.border = "1px solid #ff4444";
+            }
+        }, 1500);
+    }
+</script>
+
+</body>
+</html>
